@@ -31,6 +31,9 @@ body {
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
+
+  position: relative;
+  overflow: hidden;
 }
 
 #buttons {
@@ -42,7 +45,6 @@ body {
 
   margin: 0 auto;
   display: flex;
-  flex-wrap: wrap;
 }
 #piece-choice {
   width: 100px;
@@ -78,11 +80,19 @@ body {
 }
 
 .placer {
-  height: 90px;
-  width: 70px;
+
+  box-sizing: border-box;
+  flex: 1 1 0;
+  height: 100%;
 
   background-color: red;
   border: 10px solid black;
+  cursor: pointer;
+  transition: filter 0.15s, box-shadow 0.15s;
+}
+
+.placer:hover {
+  filter: brightness(1.15);
 }
 
 .red-piece {
@@ -106,4 +116,56 @@ body {
   text-align: center;
   justify-content: center;
   align-items: center;
+}
+.mark {
+  background-color: #fef08a;
+  border-color: #facc15;
+  box-shadow: inset 0 0 0 4px #facc15;
+}
+
+.anim-piece {
+  position: absolute;
+  margin: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tile.hidden-piece {
+  background-color: beige !important;
+  color: transparent;
+}
+
+.pop-ring {
+  position: absolute;
+  width: 70px;
+  height: 70px;
+  border: 5px solid;
+  border-radius: 50%;
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* ---------- New game buttons (left panel) ---------- */
+
+#new-game {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.new-game-btn {
+  width: 120px;
+  padding: 8px 6px;
+  font: inherit;
+  font-size: 14px;
+  background-color: navy;
+  color: white;
+  border: 3px solid darkblue;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.new-game-btn:hover {
+  background-color: blue;
 }

@@ -46,7 +46,7 @@ class Node:
     curr = self
     
     while True:
-      value *= -1
+      value *= -.99
       curr.visited += 1
       curr.value_sum += value
       curr = curr.parent
