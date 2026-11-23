@@ -64,13 +64,21 @@ def main():
   os.makedirs(f"runs/run{config.RUN}/generations", exist_ok=True)
   start = time.perf_counter()
   net = model.Model(config.ROWS, config.COLS)
-  
   optimizer = torch.optim.Adam(net.parameters(), lr = 1e-3)
   buffer = collections.deque(maxlen = 20000)
   rows = []
-  df = pd.DataFrame()
-  for i in range(200):
-    print(i)
+  generations = os.listdir(f"runs/run{config.TRAINING_RUN}/generations")
+  numbers = [int(n.removeprefix("gen_").removesuffix(".pt"))
+            for n in generations
+            if n.startswith("gen_") and n.endswith(".pt")]
+  start_gen = max(numbers, default=0)
+  if (start_gen > 0):
+    net.load_state_dict(torch.load(f"runs/run{config.TRAINING_RUN}/generations/gen_{start_gen}.pt"))
+    optimizer.load_state_dict(torch.load(f"runs/run{config.TRAINING_RUN}/optimizer.pt"))
+    with open(f"runs/run{config.TRAINING_RUN}/buffer.pkl", "rb") as f:
+      buffer = collections.deque(pickle.load(f), maxlen=20000)
+    rows = pd.read_csv(f"runs/run{config.TRAINING_RUN}/training_log.csv").to_dict("records")
+  for i in range(start_gen, start_gen + 200):
     rows.append(generation(net, optimizer, buffer, games = 50, steps = 200, count = i + 1))
     pd.DataFrame(rows).to_csv(f"runs/run{config.RUN}/training_log.csv", index=False)
     

@@ -8,14 +8,14 @@ import qc4.players as players
 import qc4.arena as arena
 
 
-def first_player_wins(start = 10, end = 200, step = 10, iterations = 100, games = 100):
+def first_player_wins(run = 1, start = 10, end = 200, step = 10, iterations = 100, games = 100):
   start_time = time.perf_counter()
   net = model.Model(config.ROWS, config.COLS)
   df = pd.DataFrame()
   for i in range(start, end + 1, step):
     print(f"Generation {i}")
     
-    net = players.load_generation(config.RUN, i)
+    net = players.load_generation(run, i)
     first_player = players.NetworkPlayer(net, iterations)
     second_player = players.NetworkPlayer(net, iterations)
     
@@ -37,12 +37,12 @@ def first_player_wins(start = 10, end = 200, step = 10, iterations = 100, games 
       
 
 def main():
-  first_player_wins()
+  gen_v_gen(200, 400, 1, 2, 500)
   
-def evaluate(gen_count1, gen_count2, df, iterations = 500, games = 100):
+def evaluate(gen_count1, gen_count2, df, iterations = 500, games = 100, run = 1):
   print(f"Generation {gen_count1} vs Generation {gen_count2}")
-  net1 = players.load_generation(config.RUN, gen_count1)
-  net2 = players.load_generation(config.RUN, gen_count2)
+  net1 = players.load_generation(run, gen_count1)
+  net2 = players.load_generation(run, gen_count2)
   player1 = players.NetworkPlayer(net1, iterations)
   player2 = players.NetworkPlayer(net2, iterations)
   
@@ -64,6 +64,18 @@ def evaluate(gen_count1, gen_count2, df, iterations = 500, games = 100):
   df.to_csv("results/pvp.csv", index = False)
   return df
   
+def gen_v_gen(generation1, generation2, run1 = 1, run2 = 1, iterations = 500):
+  net1 = model.Model(config.ROWS, config.COLS)
+  net1 = players.load_generation(run1, generation1)
+  net2 = model.Model(config.ROWS, config.COLS)
+  net2 = players.load_generation(run2, generation2)
+  player1 = players.NetworkPlayer(net1, iterations)
+  player2 = players.NetworkPlayer(net2, iterations)
+  res = arena.play_match(player1, player2, 100, True, False, 6)
+  res = {"gen_a": generation1, "gen_b": generation2, **res}
+  df = pd.DataFrame([res])
+  df.to_csv(f"results/gen{generation1}_v_gen{generation2}.csv", index = False)
+  return df
 
 
 
