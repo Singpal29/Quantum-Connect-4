@@ -14,11 +14,11 @@ def self_play_game(net, iterations, explore_moves = 10):
   turn = []
   while not root.gameOver:
     mcts = az_MCTS.Node(root.copy())
-    move, visit_counts = mcts.search(net, iterations)
+    move, visit_counts = mcts.search(net, iterations, True)
     total = sum(visit_counts)
     search_policy = [x / total for x in visit_counts]
     if explore_moves:
-      move = random.choices(range(len(search_policy)), weights = search_policy)[0]
+      move = az_MCTS.choose_from_visits(visit_counts, 1)
       explore_moves -= 1
     encoded.append(root.encode())
     policies.append(search_policy)

@@ -4,8 +4,8 @@ import qc4.engine as engine
 from flask import Flask, request, jsonify
 
 
-net = players.load_generation(1, 200)
-player = players.NetworkPlayer(net, 500)
+net = players.load_generation(1, 40)
+player = players.NetworkPlayer(net, 500, .5, 6)
 game = engine.Game()
 human = 1
 
@@ -59,6 +59,7 @@ def new():
   game = engine.Game()
   data = request.get_json()
   human = 1 if data["human_first"] else -1
+  player.reset()
   return jsonify({"state": snapshot()})
 
 @app.route("/move", methods=["POST"])
@@ -86,7 +87,7 @@ def ai():
 
 
 def main():
-  app.run(use_reloader=False, debug = True)
+  app.run(host = "0.0.0.0", port = 8000, use_reloader=False, debug = False)
 
 
 if __name__ == "__main__":

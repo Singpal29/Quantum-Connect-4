@@ -180,10 +180,10 @@ function updateSwapper() {
   swapper.innerText = pieceType;
   if (!state) return;
   if (state.curr_player == 1) {
-    swapper.style.background = pieceType === "Normal" ? "Red" : "Pink";
+    swapper.style.backgroundColor = pieceType === "Normal" ? "Red" : "Pink";
   }
   else {
-    swapper.style.background = pieceType === "Normal" ? "Green" : "Yellow";
+    swapper.style.background = pieceType === "Normal" ? "Green" : "rgb(144, 238, 144)";
   }
 }
 

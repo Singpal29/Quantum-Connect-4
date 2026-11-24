@@ -112,7 +112,7 @@ body {
 }
 .quantum-green-piece {
   display: flex;
-  background-color: yellow;
+  background-color: lightgreen;
   text-align: center;
   justify-content: center;
   align-items: center;

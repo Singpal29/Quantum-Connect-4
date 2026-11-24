@@ -57,12 +57,25 @@ class MCTSPlayer:
     return root.search(self.depth, self.greedy)
 
 class NetworkPlayer():
-  def __init__(self, net, iterations):
+  def __init__(self, net, iterations, temperature = 0, temp_moves = None):
     self.net = net
     self.iterations = iterations
+    self.temperature = temperature
+    self.temp_moves = temp_moves
+    self.moves_made = 0
+
+  def reset(self):
+    self.moves_made = 0
+
   def move(self, game):
     root = az_MCTS.Node(game=game.copy())
     move, visits = root.search(self.net, self.iterations)
+
+    if self.temp_moves is None or self.moves_made < self.temp_moves:
+      move = az_MCTS.choose_from_visits(visits, self.temperature)
+    
+    
+    self.moves_made += 1
     return move
 
 class RawNetworkPlayer():

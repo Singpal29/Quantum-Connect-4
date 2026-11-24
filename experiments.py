@@ -37,16 +37,21 @@ def first_player_wins(run = 1, start = 10, end = 200, step = 10, iterations = 10
       
 
 def main():
-  gen_v_gen(200, 400, 1, 2, 500)
   
-def evaluate(gen_count1, gen_count2, df, iterations = 500, games = 100, run = 1):
+  evaluate(200, 360, 500, 100, 1, 2)
+  
+def evaluate(gen_count1, gen_count2, iterations = 500, games = 100, run1 = 1, run2 = 1):
   print(f"Generation {gen_count1} vs Generation {gen_count2}")
-  net1 = players.load_generation(run, gen_count1)
-  net2 = players.load_generation(run, gen_count2)
+  net1 = players.load_generation(run1, gen_count1)
+  net2 = players.load_generation(run2, gen_count2)
   player1 = players.NetworkPlayer(net1, iterations)
   player2 = players.NetworkPlayer(net2, iterations)
   
-  row = arena.play_match(player1, player2, games, True, False, 5)
+  row = arena.play_match(player1, player2, games, True, False, 6)
+  try:
+    df = pd.read_csv("results/pvp.csv")
+  except FileNotFoundError:
+    df = pd.DataFrame()
   
   new_row = pd.DataFrame([{
     "Generation 1": gen_count1,
@@ -60,7 +65,7 @@ def evaluate(gen_count1, gen_count2, df, iterations = 500, games = 100, run = 1)
   print(f"Generation 1: {gen_count2}")
   print(f"Generation 2: {gen_count1}")
   
-  df = pd.concat([df, new_row], ignore_index=True)
+  df = pd.concat([new_row, df], ignore_index=True)
   df.to_csv("results/pvp.csv", index = False)
   return df
   

@@ -19,6 +19,8 @@ def check_invariants(game):
     assert value == 2, f"{game.owner_board}\n{game.ghost_board}"
 
 def play_game(player1, player2, invariants = False, opening = None):
+  if hasattr(player, "reset"): player.reset()
+  
   moves = []
   game = engine.Game()
   if opening:

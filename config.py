@@ -1,4 +1,4 @@
-RUN = 1
+RUN = 3
 TRAINING_RUN = 1
 ROWS = 6
 COLS = 7

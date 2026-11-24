@@ -52,7 +52,6 @@ def generation(net, optimizer, buffer, iterations = 200, games = 25, steps = 200
   torch.save(optimizer.state_dict(), f"runs/run{config.RUN}/optimizer.pt")
   print(f"generation {count} complete")
   return loss_data
-  
 
 
 
