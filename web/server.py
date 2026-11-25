@@ -1,10 +1,12 @@
+import argparse
+
 import config
 import qc4.players as players
 import qc4.engine as engine
 from flask import Flask, request, jsonify
 
 
-net = players.load_generation(1, 40)
+net = players.load_generation(1, 200)
 player = players.NetworkPlayer(net, 500, .5, 6)
 game = engine.Game()
 human = 1
@@ -87,7 +89,16 @@ def ai():
 
 
 def main():
-  app.run(host = "0.0.0.0", port = 8000, use_reloader=False, debug = False)
+  parser = argparse.ArgumentParser(description="Train the quantum Connect 4 network")
+  parser.add_argument("--run", type=int, default=1, help="run folder to write to")
+  parser.add_argument("--start_run", type=int, default=1, help="run folder to start from")
+  parser.add_argument("--generations", type=int, default=50)
+  parser.add_argument("--lr", type=float, default=1e-3)
+  parser.add_argument("--games", type=int, default=50)
+  parser.add_argument("--iterations", type=int, default=200)
+  
+  app.run(use_reloader=False, debug = False)
+
 
 
 if __name__ == "__main__":

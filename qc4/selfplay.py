@@ -6,7 +6,7 @@ import time
 import config
 
 
-def self_play_game(net, iterations, explore_moves = 10):
+def self_play_game(net, iterations, explore_moves = 10, noise = True, alpha = .2, epsilon = .25):
   root = engine.Game()
   
   encoded = []
@@ -14,7 +14,7 @@ def self_play_game(net, iterations, explore_moves = 10):
   turn = []
   while not root.gameOver:
     mcts = az_MCTS.Node(root.copy())
-    move, visit_counts = mcts.search(net, iterations, True)
+    move, visit_counts = mcts.search(net, iterations, noise = noise, alpha = alpha, epsilon = epsilon)
     total = sum(visit_counts)
     search_policy = [x / total for x in visit_counts]
     if explore_moves:

@@ -70,7 +70,7 @@ class Node:
       curr = curr.parent
       if (curr is None): break
     
-  def search(self, net, iterations = 500, noise = False):
+  def search(self, net, iterations = 500, noise = False, alpha = .2, epsilon = .25):
     
     for i in range(iterations):
       curr = self
@@ -86,7 +86,7 @@ class Node:
         priors, value = curr.evaluate(net)
         curr.expand(priors)
         if noise and curr is self:
-          self.add_noise()
+          self.add_noise(alpha = alpha, epsilon = epsilon)
         curr.backpropogate(value)
         
 
