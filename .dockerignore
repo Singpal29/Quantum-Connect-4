@@ -1,0 +1,17 @@
+# flyctl launch added from .gitignore
+generations
+**/*.pt
+**/*.pkl
+**/*.txt
+**/*.pyc
+runs/*
+.vscode
+**/.DS_Store
+**/*/__pycache__
+**/__pycache__
+**/*/.DS_Store
+**/docs/TODO
+fly.toml
+.git
+!models/*.pt
+!requirements.txt

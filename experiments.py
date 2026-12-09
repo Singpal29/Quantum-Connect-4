@@ -72,7 +72,7 @@ def main():
   ## TODO
   ##
   '''
-  gen_v_gen(200, 600, 500, 100, 1, 4, 6)
+  gen_v_gen(200, 200, 500, 100, 1, 5, 6)
   
 def gen_v_gen(gen_count1, gen_count2, iterations = 500, games = 100, run1 = 1, run2 = 1, opening_moves = 6):
   print(f"Generation {gen_count1} vs Generation {gen_count2}")
