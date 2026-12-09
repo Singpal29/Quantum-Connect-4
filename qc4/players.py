@@ -5,9 +5,13 @@ import qc4.az_MCTS as az_MCTS
 import qc4.model as model
 import config
 import torch
+import json
 
 def load_generation(run, n):
-  net = model.Model(config.ROWS, config.COLS)
+  with open(f"runs/run{run}/config.json", "r") as f:
+    data = json.load(f)
+  channels = data["channels"]
+  net = model.Model(config.ROWS, config.COLS, channels)
   net.load_state_dict(torch.load(f"runs/run{run}/generations/gen_{n}.pt"))
   return net
 
@@ -70,7 +74,7 @@ class NetworkPlayer():
   def move(self, game):
     root = az_MCTS.Node(game=game.copy())
     move, visits = root.search(self.net, self.iterations)
-
+    #print(visits)
     if self.temp_moves is None or self.moves_made < self.temp_moves:
       move = az_MCTS.choose_from_visits(visits, self.temperature)
     

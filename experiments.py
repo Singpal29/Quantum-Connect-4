@@ -42,6 +42,7 @@ def first_player_wins(output_file, run = 1, start = 10, end = 200, step = 10, it
       
 
 def main():
+  '''
   common = argparse.ArgumentParser(add_help=False)
   common.add_argument("--run", type=int, default=1)
   common.add_argument("--games", type=int, default=100)
@@ -70,7 +71,8 @@ def main():
   ##
   ## TODO
   ##
-  gen_v_gen(200, 360, 500, 100, 1, 2)
+  '''
+  gen_v_gen(200, 600, 500, 100, 1, 4, 6)
   
 def gen_v_gen(gen_count1, gen_count2, iterations = 500, games = 100, run1 = 1, run2 = 1, opening_moves = 6):
   print(f"Generation {gen_count1} vs Generation {gen_count2}")
@@ -81,7 +83,7 @@ def gen_v_gen(gen_count1, gen_count2, iterations = 500, games = 100, run1 = 1, r
   
   row = arena.play_match(player1, player2, games, True, False, opening_moves=opening_moves)
   try:
-    df = pd.read_csv(f"results/gen{gen_count1}_v_gen{gen_count2}.csv")
+    df = pd.read_csv(f"results/gen{gen_count1}({run1})_v_gen{gen_count2}({run2}).csv")
   except FileNotFoundError:
     df = pd.DataFrame()
   
@@ -98,7 +100,7 @@ def gen_v_gen(gen_count1, gen_count2, iterations = 500, games = 100, run1 = 1, r
   print(f"Generation 2: {gen_count1}")
   
   df = pd.concat([new_row, df], ignore_index=True)
-  df.to_csv(f"results/gen{gen_count1}_v_gen{gen_count2}.csv", index = False)
+  df.to_csv(f"results/gen{gen_count1}({run1})_v_gen{gen_count2}({run2}).csv", index = False)
   return df
   
 def start_value(run = 1, start = 1, end = 200, step = 1):

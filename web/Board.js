@@ -202,7 +202,7 @@ function swap() {
       document.getElementById("swapper").style.backgroundColor = "pink";
     }
     else {
-      document.getElementById("swapper").style.backgroundColor = "yellow";
+      document.getElementById("swapper").style.backgroundColor = "lightgreen";
     }
   }
   else {
@@ -269,7 +269,7 @@ function swap_player() {
       document.getElementById("swapper").style.backgroundColor = "green";
     }
     else {
-      document.getElementById("swapper").style.backgroundColor = "yellow";
+      document.getElementById("swapper").style.backgroundColor = "lightgreen";
     }
     for (let c = 0; c < cols; c++) {
       document.getElementById(c.toString() + " Button").style.backgroundColor = "green";

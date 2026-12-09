@@ -62,7 +62,7 @@ def generation(net, optimizer, buffer, alpha, epsilon, iterations = 200, games =
 def main():
   parser = argparse.ArgumentParser(description="Train the quantum Connect 4 network")
   parser.add_argument("--run", type=int, default=1, help="run folder to write to")
-  parser.add_argument("--start_run", type=int, default=1, help="run folder to start from")
+  parser.add_argument("--start_run", type=int, default=None, help="run folder to start from")
   parser.add_argument("--generations", type=int, default=50)
   parser.add_argument("--lr", type=float, default=1e-3)
   parser.add_argument("--games", type=int, default=50)
@@ -77,31 +77,35 @@ def main():
   parser.add_argument("--start_gen", type=int, default = None)
   parser.add_argument("--min_buffer", type=int, default=5000)
   parser.add_argument("--buffer_size", type=int, default=20000)
+  parser.add_argument("--channels", type=int, default=64)
 
   args = parser.parse_args()
   if args.min_buffer > args.buffer_size:
     raise SystemExit("--min_buffer can't be larger than --buffer_size")
   
   if os.path.isdir(f"runs/run{args.run}") and not args.yes:
-    cont = input("Warning this could potentially overwrite existing generations, continue anyway? Type an explicit YES to continue")
+    cont = input("Warning this could potentially overwrite existing generations, continue anyway? Type an explicit YES to continue ")
     if cont != "YES": return
   os.makedirs(f"runs/run{args.run}", exist_ok=True)
   os.makedirs(f"runs/run{args.run}/generations", exist_ok=True)
   start = time.perf_counter()
-  net = model.Model(config.ROWS, config.COLS)
+  net = model.Model(config.ROWS, config.COLS, args.channels)
   optimizer = torch.optim.Adam(net.parameters(), lr = args.lr)
   buffer = collections.deque(maxlen = args.buffer_size)
   rows = []
-  generations = os.listdir(f"runs/run{args.start_run}/generations")
-  numbers = [int(n.removeprefix("gen_").removesuffix(".pt"))
-            for n in generations
-            if n.startswith("gen_") and n.endswith(".pt")]
-  if args.start_gen is not None:
-    if not args.start_gen in numbers:
-      raise SystemExit("--start_gen doesn't exist")
-    
-    start_gen = args.start_gen
-  else:  start_gen = max(numbers, default=0)
+  if args.start_run is None:
+    start_gen = 0
+  else:
+    generations = os.listdir(f"runs/run{args.start_run}/generations")
+    numbers = [int(n.removeprefix("gen_").removesuffix(".pt"))
+              for n in generations
+              if n.startswith("gen_") and n.endswith(".pt")]
+    if args.start_gen is not None:
+      if not args.start_gen in numbers:
+        raise SystemExit("--start_gen doesn't exist")
+      
+      start_gen = args.start_gen
+    else:  start_gen = max(numbers, default=0)
   if (start_gen > 0):
     
     net.load_state_dict(torch.load(f"runs/run{args.start_run}/generations/gen_{start_gen}.pt"))

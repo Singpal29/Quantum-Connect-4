@@ -11,6 +11,7 @@ C = 1.5
 def choose_from_visits(visits, temperature):
   if temperature == 0:
     return max(range(len(visits)), key=lambda m: visits[m])
+  ## TODO Fix weights
   weights = [v ** (1 / temperature) for v in visits]
   return random.choices(range(len(visits)), weights=weights)[0]
 

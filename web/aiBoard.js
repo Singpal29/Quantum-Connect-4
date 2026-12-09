@@ -7,6 +7,7 @@ let pieceType = "Normal";
 let firstColumn = null;
 let waiting = false;
 let state = null;
+let id = -1
 
 window.onload = function () {
   buildBoard();
@@ -69,10 +70,21 @@ async function postJSON(url, data) {
 
 async function newGame(humanFirst) {
   setWaiting(true);
-  const res = await postJSON("/new", { human_first: humanFirst });
+  const res = await postJSON("/new", { human_first: humanFirst});
   if (res) {
+    id = res.game_id
     render(res.state);
-    if (!humanFirst) await aiTurn();
+    if (!humanFirst) {
+      for (var i = 0; i < 7; i++) {
+        document.getElementById(i + " Button").style.backgroundColor = "green";
+      }
+      await aiTurn();
+    }
+    else {
+      for (var i = 0; i < 7; i++) {
+        document.getElementById(i + " Button").style.backgroundColor = "red";
+      }
+    }
   }
   setWaiting(false);
   showResult();
@@ -92,7 +104,7 @@ async function sendMove(moveData) {
 
 async function aiTurn() {
   setStatus("Thinking...");
-  const step = await postJSON("/ai", {});
+  const step = await postJSON("/ai", {game_id: id});
   setStatus("");
   if (step) await playStep(step);
 }
@@ -131,7 +143,7 @@ function onColumnClick() {
   const col = parseInt(this.id.split(" ")[0]);
 
   if (pieceType === "Normal") {
-    sendMove({ observe: false, Col: [col] });
+    sendMove({ observe: false, Col: [col] , game_id: id});
     return;
   }
 
@@ -145,7 +157,7 @@ function onColumnClick() {
       document.getElementById(i + " Button").classList.remove("mark");
     }
 
-    sendMove({ observe: false, Col: [first, col] });
+    sendMove({ observe: false, Col: [first, col], game_id: id });
   }
 }
 
@@ -155,7 +167,7 @@ function onTileClick() {
   const [r, c] = this.id.split("-").map(Number);
 
   if (state.ghost_board[r][c] !== -1) {
-    sendMove({ observe: true, Row: r, Col: [c] });
+    sendMove({ observe: true, Row: r, Col: [c], game_id: id });
   }
 }
 
@@ -183,7 +195,7 @@ function updateSwapper() {
     swapper.style.backgroundColor = pieceType === "Normal" ? "Red" : "Pink";
   }
   else {
-    swapper.style.background = pieceType === "Normal" ? "Green" : "rgb(144, 238, 144)";
+    swapper.style.backgroundColor = pieceType === "Normal" ? "Green" : "rgb(144, 238, 144)";
   }
 }
 
