@@ -49,12 +49,12 @@ class Node:
     return temp.winner
 
   def simulate(self):
-      temp = self.game.copy()
+    temp = self.game.copy()
+    moves = temp.legal_moves()
+    while len(moves) > 0:
+      temp.apply(random.choice(moves))
       moves = temp.legal_moves()
-      while len(moves) > 0:
-        temp.apply(random.choice(moves))
-        moves = temp.legal_moves()
-      return temp.winner
+    return temp.winner
 
   
     

@@ -12,3 +12,13 @@ The game functions the same as regular connect 4 with these changes:
 3. You win if you have 4 **real** pieces in a row
 4. In the event that one turn causes both you and your opponent to get 4 in a rows, the game is a draw (even if you got more 4 in a rows). A draw also occurs with a full board and no 4 in a row
 
+## Helpful Commands:
+### Training: 
+```
+python3 train.py
+```
+#### Edits:
+- config.py : 
+  - TRAINING_RUN - continue training from here
+  - RUN - Save to this RUN
+  

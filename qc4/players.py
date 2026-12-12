@@ -71,9 +71,9 @@ class NetworkPlayer():
   def reset(self):
     self.moves_made = 0
 
-  def move(self, game):
+  def move(self, game, noise = False):
     root = az_MCTS.Node(game=game.copy())
-    move, visits = root.search(self.net, self.iterations)
+    move, visits = root.search(self.net, self.iterations, noise = noise)
     #print(visits)
     if self.temp_moves is None or self.moves_made < self.temp_moves:
       move = az_MCTS.choose_from_visits(visits, self.temperature)

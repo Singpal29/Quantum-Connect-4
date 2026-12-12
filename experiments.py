@@ -42,37 +42,51 @@ def first_player_wins(output_file, run = 1, start = 10, end = 200, step = 10, it
       
 
 def main():
-  '''
+  
   common = argparse.ArgumentParser(add_help=False)
   common.add_argument("--run", type=int, default=1)
   common.add_argument("--games", type=int, default=100)
   common.add_argument("--iterations", type=int, default=500)
-  common.add_argument("--opening-moves", type=int, default=6)
+  common.add_argument("--opening_moves", type=int, default=6)
 
   parser = argparse.ArgumentParser(description="Quantum Connect 4 experiments")
   sub = parser.add_subparsers(dest="experiment", required=True)
 
   g = sub.add_parser("gen_v_gen", parents=[common])
-  g.add_argument("--gen-a", type=int, required=True)
-  g.add_argument("--gen-b", type=int, required=True)
-  g.add_argument("--run-b", type=int, default=None)
+  g.add_argument("--gen_a", type=int, required=True)
+  g.add_argument("--gen_b", type=int, required=True)
+  g.add_argument("--run_b", type=int, default=None)
   
 
   f = sub.add_parser("first_player", parents=[common])
   f.add_argument("--start", type=int, default=10)
   f.add_argument("--end", type=int, default=200)
   f.add_argument("--step", type=int, default=10)
+  f.add_argument("--output", type=str, default="first_player.csv")
 
   s = sub.add_parser("start_value", parents=[common])
-  s.add_argument("--start", type=int, default=1)
+  s.add_argument("--start", type=int, required = True)
   s.add_argument("--step", type=int, default=1)
   s.add_argument("--end", type=int, default=200)
+
+  d = sub.add_parser("draw_type", parents=[common])
+  d.add_argument("--start", type=int, required = True)
+  d.add_argument("--step", type=int, default=10)
+  d.add_argument("--end", type=int, default=200)
   args = parser.parse_args()
-  ##
-  ## TODO
-  ##
-  '''
-  gen_v_gen(200, 200, 500, 100, 1, 5, 6)
+
+  match args.experiment:
+    case "gen_v_gen":
+      gen_v_gen(args.gen_a, args.gen_b, args.iterations, args.games, args.run, args.run_b, args.opening_moves)
+    case "first_player":
+      first_player_wins(args.output, args.run, args.start, args.end, args.step, args.iterations, args.games, args.opening_moves)
+    case "start_value":
+      start_value(args.run, args.start, args.end, args.step)
+    case "draw_type":
+      draw_type(args.run, args.start, args.end, args.step, args.games, args.iterations, args.opening_moves)
+
+  
+  
   
 def gen_v_gen(gen_count1, gen_count2, iterations = 500, games = 100, run1 = 1, run2 = 1, opening_moves = 6):
   print(f"Generation {gen_count1} vs Generation {gen_count2}")
@@ -105,41 +119,44 @@ def gen_v_gen(gen_count1, gen_count2, iterations = 500, games = 100, run1 = 1, r
   
 def start_value(run = 1, start = 1, end = 200, step = 1):
   try:
-    df = pd.read_csv("results/start_value.csv")
+    df = pd.read_csv(f"results/start_value_run{run}.csv")
   except FileNotFoundError:
-    df = pd.DataFrame(["Generation", "Value"])
+    df = pd.DataFrame(columns = ["Generation", "Value"])
   for gen in range(start, end + 1, step):
     net = players.load_generation(run, gen)
     _, value = az_MCTS.Node(engine.Game()).evaluate(net)
-    df = pd.concat(df, pd.DataFrame({"Generation" : gen, "Value" : value}), ignore_index=True)
-  df.to_csv("results/start_value.csv")
+    df = pd.concat([df, pd.DataFrame({"Generation" : [gen], "Value" : [value]})], ignore_index=True)
+  df.to_csv(f"results/start_value_run{run}.csv", index=False)
   
-def draw_type(output_file, run = 1, generation = 200, games = 200, iterations = 200, opening_moves = 6):
+def draw_type(run = 1, start = 1, end = 200, step = 10, games = 100, iterations = 200, opening_moves = 6):
   try:
-    df = pd.read_csv(f"results/{output_file}")
+    df = pd.read_csv(f"results/draw_type_run{run}.csv")
   except FileNotFoundError:
     df = pd.DataFrame()
   
-  full_board = 0
-  multi_win = 0
-  net = players.load_generation(run, generation)
-  player1 = players.NetworkPlayer(net, iterations=iterations)
-  player2 = players.NetworkPlayer(net, iterations=iterations)
-  for i in range(games):
-    temp = engine.Game()
-    opening = []
-    for j in range(opening_moves):
-      move_choice = random.choice(temp.legal_moves())
-      temp.apply(move_choice)
-      opening.append(move_choice)
-    winner, moves = arena.play_game(player1, player2, False, opening)
-    if winner == 2: 
-      if config.COLS <= moves[-1] < config.COLS * config.ROWS + config.COLS:
-        multi_win += 1
-      else:
-        full_board += 1
-  df = pd.concat([df, pd.DataFrame([{"Generation" : generation, "Full Board Draw" : full_board, "Multi Win" : multi_win}])], ignore_index=True)
-  df.to_csv(f"results/{output_file}")
+  
+  for gen in range(start, end, step):
+    full_board = 0
+    multi_win = 0
+    net = players.load_generation(run, gen)
+    player1 = players.NetworkPlayer(net, iterations=iterations)
+    player2 = players.NetworkPlayer(net, iterations=iterations)
+    for i in range(games):
+      temp = engine.Game()
+      opening = []
+      for j in range(opening_moves):
+        move_choice = random.choice(temp.legal_moves())
+        temp.apply(move_choice)
+        opening.append(move_choice)
+      winner, moves = arena.play_game(player1, player2, False, opening)
+      if winner == 2: 
+        if config.COLS <= moves[-1] < config.COLS * config.ROWS + config.COLS:
+          multi_win += 1
+        else:
+          full_board += 1
+    print(f"Gen {gen} complete")
+    df = pd.concat([df, pd.DataFrame([{"Generation" : gen, "Full Board Draw" : full_board, "Multi Win" : multi_win}])], ignore_index=True)
+  df.to_csv(f"results/draw_type_run{run}.csv", index = False)
   
 
 

@@ -10,35 +10,51 @@ import qc4.engine as engine
 from flask import Flask, request, jsonify
 import time
 
-net = model.Model(config.ROWS, config.COLS)
-net.load_state_dict(torch.load("models/gen_200.pt", map_location = "cpu"))
+MAX_MOVES = 300
+CHANNELS = 128
+net = model.Model(config.ROWS, config.COLS, CHANNELS)
+net.load_state_dict(torch.load("models/gen_400.pt", map_location = "cpu"))
 #net = players.load_generation(1, 200)
-games = {}
-games_lock = threading.Lock()
 temperature = .5
 first_moves = 6
-MAX_IDLE = 60 * 60
+
+def rebuild(data):
+  human = data.get("human")
+  moves = data.get("moves")
+  if human not in (1, -1) or not isinstance(moves, list) or len(moves) > MAX_MOVES:
+    raise ValueError("bad request")
+  game = engine.Game()
+  ai_moves = 0
+  for m in moves:
+    if not isinstance(m, int) or m not in game.legal_moves():
+      raise ValueError("illegal move in history")
+    if game.curr_player != human:
+      ai_moves += 1
+    game.apply(m)
+  return game, human, ai_moves
+
+def to_action(move):
+  if move["observe"]:
+    return (move["Row"] + 1) * config.COLS + move["Col"][0]
+  if len(move["Col"]) == 1:
+    return move["Col"][0]
+  a, b = sorted(move["Col"])
+  return config.COLS + config.ROWS * config.COLS + a * config.COLS - a * (a - 1) // 2 + (b - a)
 
 
 def snapshot(game):
   return {
-      "owner_board": game.owner_board,
-      "ghost_board": game.ghost_board,
-      "curr_player": game.curr_player,
-      "gameOver": game.gameOver,
-      "winner": game.winner,
-      "legal_moves": game.legal_moves(),
+    "owner_board": game.owner_board,
+    "ghost_board": game.ghost_board,
+    "curr_player": game.curr_player,
+    "gameOver": game.gameOver,
+    "winner": game.winner,
+    "legal_moves": game.legal_moves(),
   }
 
-def prune_sessions():
-  now = time.time()
-  with games_lock:
-    stale = [gid for gid, s in games.items() if now - s["last_used"] > MAX_IDLE]
-    for gid in stale:
-      del games[gid]
 
-def apply_step(action, session):
-  game = session["game"]
+
+def apply_step(action, game):
   observe = config.COLS <= action < config.COLS + config.ROWS * config.COLS
   old_owner = [row[:] for row in game.owner_board]
 
@@ -65,14 +81,6 @@ def apply_step(action, session):
 
 
 app = Flask(__name__, static_folder=".", static_url_path="")
-def get_session():
-  game_id = request.get_json().get("game_id")
-  with games_lock:
-    session = games.get(game_id)
-    if session is not None:
-      session["last_used"] = time.time()
-    return games.get(game_id)
-  
 
 @app.route("/")
 def index():
@@ -80,53 +88,45 @@ def index():
 
 @app.route("/new", methods=["POST"])
 def new():
-  data = request.get_json()
-  game_id = str(uuid.uuid4())
-  session = {
-    "game": engine.Game(),
-    "human": 1 if data["human_first"] else -1,
-    "player": players.NetworkPlayer(net, 500, temperature, first_moves),
-    "lock": threading.Lock(),
-    "last_used": time.time()
-  }
-  prune_sessions()
-  with games_lock:
-    games[game_id] = session
-  return jsonify({"game_id": game_id, "state": snapshot(session["game"])})
+  return jsonify({"state": snapshot(engine.Game())})
+  
 
 @app.route("/move", methods=["POST"])
 def move():
-  session = get_session()
-  if session is None: return jsonify({"error": "unknown game"}), 404
   data = request.get_json()
-  with session["lock"]:
-    game = session["game"]
-    if game.gameOver or game.curr_player != session["human"]:
-      return jsonify({"error": "not your turn"}), 409
-    
-    if data["observe"]:
-      action = (data["Row"] + 1) * config.COLS + data["Col"][0]
-    else:
-      if len(data["Col"]) == 1:
-        action = data["Col"][0]
-      else:
-        a, b = sorted(data["Col"])
-        action = config.COLS + config.ROWS * config.COLS + a * config.COLS - a * (a - 1) // 2 + (b - a)
-    if action not in game.legal_moves():
-      return jsonify({"error": "illegal move"}), 400
-    return jsonify(apply_step(action, session))
+  try:
+    game, human, _ = rebuild(data)
+    move = to_action(data["move"])
+  except (ValueError, KeyError, TypeError, IndexError):
+    return jsonify({"error": "bad request"}), 400
+
+  if game.gameOver or game.curr_player != human:
+    return jsonify({"error": "not your turn"}), 409
+  if move not in game.legal_moves():
+    return jsonify({"error": "illegal move"}), 400
+  step = apply_step(move, game)
+  step["action"] = move
+  return jsonify(step)
 
 @app.route("/ai", methods=["POST"])
 def ai():
-  session = get_session()
-  if session is None:
-    return jsonify({"error": "unknown game"}), 404
-  with session["lock"]:
-    game = session["game"]
-    player = session["player"]
-    if game.gameOver or game.curr_player == session["human"]:
-      return jsonify({"error": "not the AI's turn"}), 409
-    return jsonify(apply_step(player.move(game), session))
+  try:
+    game, human, ai_moves = rebuild(request.get_json())
+  except (ValueError, KeyError, TypeError):
+    return jsonify({"error": "bad request"}), 400
+  if game.gameOver or game.curr_player == human:
+    return jsonify({"error": "not the AI's turn"}), 409
+
+  
+  player = players.NetworkPlayer(net, 500, temperature, first_moves)
+  if ai_moves == 0:
+    rand = players.RandomPlayer()
+    action = rand.move(game)
+  else:
+    action = player.move(game)
+  step = apply_step(action, game)
+  step["action"] = action
+  return jsonify(step)
 
 
 def main():

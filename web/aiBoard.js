@@ -7,7 +7,8 @@ let pieceType = "Normal";
 let firstColumn = null;
 let waiting = false;
 let state = null;
-let id = -1
+let moveList = []
+let human = 1
 
 window.onload = function () {
   buildBoard();
@@ -52,6 +53,7 @@ function buildBoard() {
     controls.append(button);
   }
   document.getElementById("outside-area").append(controls);
+  
 }
 
 async function postJSON(url, data) {
@@ -69,18 +71,21 @@ async function postJSON(url, data) {
 }
 
 async function newGame(humanFirst) {
+  human = humanFirst ? 1 : -1;
+  moveList = [];
   setWaiting(true);
   const res = await postJSON("/new", { human_first: humanFirst});
   if (res) {
-    id = res.game_id
     render(res.state);
     if (!humanFirst) {
+      
       for (var i = 0; i < 7; i++) {
         document.getElementById(i + " Button").style.backgroundColor = "green";
       }
       await aiTurn();
     }
     else {
+      
       for (var i = 0; i < 7; i++) {
         document.getElementById(i + " Button").style.backgroundColor = "red";
       }
@@ -93,7 +98,7 @@ async function newGame(humanFirst) {
 async function sendMove(moveData) {
   if (waiting) return;
   setWaiting(true);
-  const step = await postJSON("/move", moveData);
+  const step = await postJSON("/move", {moves: moveList, human: human, move: moveData});
   if (step) {
     await playStep(step);
     if (!state.gameOver) await aiTurn();
@@ -104,7 +109,7 @@ async function sendMove(moveData) {
 
 async function aiTurn() {
   setStatus("Thinking...");
-  const step = await postJSON("/ai", {game_id: id});
+  const step = await postJSON("/ai", {moves: moveList, human: human});
   setStatus("");
   if (step) await playStep(step);
 }
@@ -143,7 +148,7 @@ function onColumnClick() {
   const col = parseInt(this.id.split(" ")[0]);
 
   if (pieceType === "Normal") {
-    sendMove({ observe: false, Col: [col] , game_id: id});
+    sendMove({ observe: false, Col: [col]});
     return;
   }
 
@@ -157,7 +162,7 @@ function onColumnClick() {
       document.getElementById(i + " Button").classList.remove("mark");
     }
 
-    sendMove({ observe: false, Col: [first, col], game_id: id });
+    sendMove({ observe: false, Col: [first, col] });
   }
 }
 
@@ -167,7 +172,7 @@ function onTileClick() {
   const [r, c] = this.id.split("-").map(Number);
 
   if (state.ghost_board[r][c] !== -1) {
-    sendMove({ observe: true, Row: r, Col: [c], game_id: id });
+    sendMove({ observe: true, Row: r, Col: [c] });
   }
 }
 
@@ -177,6 +182,7 @@ function onNewGameClick(humanFirst) {
   for (let i = 0; i < COLS; i++) {
     document.getElementById(i + " Button").classList.remove("mark");
   }
+
   newGame(humanFirst);
 }
 
@@ -235,6 +241,7 @@ function render(newState) {
 }
 
 async function playStep(step) {
+  moveList.push(step.action);
   if (step.kind === "drop") {
     render(step.state);
     await Promise.all(step.cells.map(([r, c]) => animateFall(r, c, -1)));
