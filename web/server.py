@@ -17,6 +17,7 @@ net.load_state_dict(torch.load("models/gen_400.pt", map_location = "cpu"))
 #net = players.load_generation(1, 200)
 temperature = .5
 first_moves = 6
+torch.set_num_threads(1)
 
 def rebuild(data):
   human = data.get("human")
