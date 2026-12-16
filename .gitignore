@@ -12,3 +12,4 @@ __pycache__
 docs/TODO
 !models/*.pt
 /.github
+!requirements.txt
